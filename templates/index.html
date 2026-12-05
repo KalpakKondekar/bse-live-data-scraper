@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BSE India Live Market Dashboard</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #17243a;
+            background: #f3f6fb;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-width: 320px;
+            margin: 0;
+            background: #f3f6fb;
+        }
+
+        .page-shell {
+            width: min(1120px, 100%);
+            margin: 0 auto;
+            padding: 38px 24px 56px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .brand-label {
+            margin: 0 0 9px;
+            color: #54708f;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            color: #10243e;
+            font-size: clamp(26px, 4vw, 36px);
+            letter-spacing: -0.035em;
+        }
+
+        .subtitle {
+            margin: 9px 0 0;
+            color: #6b7b90;
+            font-size: 15px;
+        }
+
+        .refresh-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .refresh-button {
+            min-height: 46px;
+            padding: 0 19px;
+            border: 0;
+            border-radius: 10px;
+            background: #1769d2;
+            box-shadow: 0 5px 12px rgb(23 105 210 / 20%);
+            color: #fff;
+            cursor: pointer;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+
+        .refresh-button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: #0f58b8;
+            box-shadow: 0 8px 16px rgb(23 105 210 / 25%);
+        }
+
+        .refresh-button:focus-visible {
+            outline: 3px solid #9dc7ff;
+            outline-offset: 3px;
+        }
+
+        .refresh-button:disabled {
+            cursor: wait;
+            opacity: 0.72;
+        }
+
+        .loading-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #536981;
+            font-size: 13px;
+        }
+
+        .loading-indicator[hidden] {
+            display: none;
+        }
+
+        .spinner {
+            width: 15px;
+            height: 15px;
+            border: 2px solid #c8d8eb;
+            border-top-color: #1769d2;
+            border-radius: 50%;
+            animation: spin 700ms linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .summary-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .summary-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: min(260px, 100%);
+            padding: 18px 20px;
+            border: 1px solid #e6ecf4;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 5px 18px rgb(26 49 79 / 5%);
+        }
+
+        .last-updated-card {
+            align-items: flex-start;
+            flex-direction: column;
+            justify-content: center;
+            gap: 7px;
+            width: min(340px, 100%);
+        }
+
+        .summary-label {
+            margin: 0;
+            color: #66788f;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .summary-value {
+            margin: 0;
+            color: #10243e;
+            font-size: 27px;
+            font-weight: 750;
+            letter-spacing: -0.04em;
+        }
+
+        .summary-timestamp {
+            margin: 0;
+            color: #10243e;
+            font-size: 15px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .content-card {
+            overflow: hidden;
+            border: 1px solid #e3eaf3;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 8px 24px rgb(26 49 79 / 6%);
+        }
+
+        .card-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 22px;
+            border-bottom: 1px solid #edf1f6;
+        }
+
+        .card-heading h2 {
+            margin: 0;
+            color: #10243e;
+            font-size: 17px;
+        }
+
+        .card-heading p {
+            margin: 0;
+            color: #74849a;
+            font-size: 13px;
+        }
+
+        .table-toolbar {
+            padding: 17px 22px;
+            border-bottom: 1px solid #edf1f6;
+        }
+
+        .search-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #536981;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .search-control {
+            display: flex;
+            width: min(480px, 100%);
+            gap: 9px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 0;
+            min-height: 42px;
+            padding: 0 13px;
+            border: 1px solid #d6e0ec;
+            border-radius: 9px;
+            background: #fff;
+            color: #17243a;
+            font: inherit;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            border-color: #5894de;
+            outline: 3px solid #dcecff;
+        }
+
+        .clear-search {
+            padding: 0 13px;
+            border: 1px solid #d6e0ec;
+            border-radius: 9px;
+            background: #f7f9fc;
+            color: #536981;
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .clear-search:hover:not(:disabled) {
+            background: #edf4fd;
+            color: #1769d2;
+        }
+
+        .clear-search:disabled {
+            cursor: default;
+            opacity: 0.55;
+        }
+
+        .no-matches {
+            margin: 14px 0 0;
+            color: #65758b;
+            font-size: 14px;
+        }
+
+        .no-matches[hidden] {
+            display: none;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        thead {
+            background: #10243e;
+            color: #fff;
+        }
+
+        th,
+        td {
+            padding: 15px 20px;
+            white-space: nowrap;
+        }
+
+        th {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+        }
+
+        td {
+            color: #34445a;
+            font-size: 14px;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f7f9fc;
+        }
+
+        tbody tr {
+            transition: background 140ms ease;
+        }
+
+        tbody tr:hover {
+            background: #edf4fd;
+        }
+
+        tbody tr[hidden] {
+            display: none;
+        }
+
+        th:nth-child(3),
+        th:nth-child(4),
+        td:nth-child(3),
+        td:nth-child(4) {
+            text-align: right;
+        }
+
+        td:first-child {
+            color: #536981;
+            font-variant-numeric: tabular-nums;
+        }
+
+        td:nth-child(2) {
+            min-width: 220px;
+            color: #17243a;
+            font-weight: 650;
+        }
+
+        td:nth-child(3) {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .change-badge {
+            display: inline-block;
+            min-width: 72px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .change-positive {
+            background: #e5f6ed;
+            color: #16834b;
+        }
+
+        .change-negative {
+            background: #fdebec;
+            color: #c43d45;
+        }
+
+        .change-neutral {
+            background: #edf1f6;
+            color: #65758b;
+        }
+
+        .alert,
+        .empty-state {
+            margin: 0;
+            padding: 22px;
+            color: #64758b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .alert {
+            margin-bottom: 20px;
+            border: 1px solid #f0c2c4;
+            border-radius: 12px;
+            background: #fff1f1;
+            color: #a52e37;
+        }
+
+        @media (max-width: 700px) {
+            .page-shell {
+                padding: 26px 16px 40px;
+            }
+
+            .page-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 18px;
+                margin-bottom: 23px;
+            }
+
+            .refresh-form {
+                justify-content: flex-start;
+            }
+
+            .refresh-button {
+                width: 100%;
+            }
+
+            .refresh-form {
+                width: 100%;
+            }
+
+            .summary-card {
+                width: 100%;
+            }
+
+            .card-heading {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 17px 18px;
+            }
+
+            th,
+            td {
+                padding: 13px 15px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page-shell">
+        <header class="page-header">
+            <div>
+                <p class="brand-label">BSE India · Market Watch</p>
+                <h1>BSE India Live Market Dashboard</h1>
+                <p class="subtitle">Track the latest market gainers in one place.</p>
+            </div>
+            <form class="refresh-form" id="refresh-form" action="{{ url_for('refresh') }}" method="post">
+                <button class="refresh-button" id="refresh-button" type="submit">
+                    Refresh BSE Data
+                </button>
+                <span class="loading-indicator" id="loading-indicator" role="status" aria-live="polite" hidden>
+                    <span class="spinner" aria-hidden="true"></span>
+                    Loading market data...
+                </span>
+            </form>
+        </header>
+
+        <div class="summary-grid">
+            <section class="summary-card" aria-label="Record summary">
+                <p class="summary-label">Total records loaded</p>
+                <p class="summary-value">{{ records|length if records is not none else 0 }}</p>
+            </section>
+            <section class="summary-card last-updated-card" aria-label="Last updated">
+                <p class="summary-label">Last Updated</p>
+                <p class="summary-timestamp">{{ last_updated or "Not updated yet" }}</p>
+            </section>
+        </div>
+
+        {% if error %}
+        <p class="alert" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <section class="content-card" aria-labelledby="market-table-title">
+            <div class="card-heading">
+                <h2 id="market-table-title">Market gainers</h2>
+                <p>Security details and daily price movement</p>
+            </div>
+
+            {% if records %}
+            <div class="table-toolbar">
+                <label class="search-label" for="market-search">Search by security code or company name</label>
+                <div class="search-control">
+                    <input
+                        class="search-input"
+                        id="market-search"
+                        type="search"
+                        placeholder="Enter a code or company name"
+                        autocomplete="off"
+                        aria-controls="market-table"
+                    >
+                    <button class="clear-search" id="clear-search" type="button" disabled>Clear</button>
+                </div>
+                <p class="no-matches" id="no-matches" role="status" aria-live="polite" hidden>
+                    No matching companies found.
+                </p>
+            </div>
+            <div class="table-scroll">
+                <table id="market-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Security Code</th>
+                            <th scope="col">Company Name</th>
+                            <th scope="col">LTP</th>
+                            <th scope="col">Percentage Change</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                        <tr>
+                            <td>{{ record.security_code or "N/A" }}</td>
+                            <td>{{ record.company_name or "N/A" }}</td>
+                            <td>{{ record.ltp if record.ltp is not none else "N/A" }}</td>
+                            <td>
+                                {% set change = record.percentage_change %}
+                                <span class="change-badge {% if change is number and change > 0 %}change-positive{% elif change is number and change < 0 %}change-negative{% else %}change-neutral{% endif %}">
+                                    {% if change is not none %}
+                                        {{ change }}{% if change is number %}%{% endif %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% elif not error and records is not none %}
+            <p class="empty-state">No market records were returned. Try refreshing the data.</p>
+            {% elif not error %}
+            <p class="empty-state">Select “Refresh BSE Data” to load the latest market records.</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <script>
+        const refreshForm = document.getElementById("refresh-form");
+        const refreshButton = document.getElementById("refresh-button");
+        const loadingIndicator = document.getElementById("loading-indicator");
+
+        refreshForm.addEventListener("submit", () => {
+            refreshButton.disabled = true;
+            refreshButton.textContent = "Refreshing...";
+            loadingIndicator.hidden = false;
+        });
+
+        window.addEventListener("pageshow", () => {
+            refreshButton.disabled = false;
+            refreshButton.textContent = "Refresh BSE Data";
+            loadingIndicator.hidden = true;
+        });
+
+        const searchInput = document.getElementById("market-search");
+        const clearSearchButton = document.getElementById("clear-search");
+        const noMatchesMessage = document.getElementById("no-matches");
+
+        if (searchInput) {
+            const marketRows = Array.from(
+                document.querySelectorAll("#market-table tbody tr")
+            );
+
+            function filterRows() {
+                const query = searchInput.value.trim().toLowerCase();
+                let visibleRows = 0;
+
+                marketRows.forEach((row) => {
+                    const securityCode = row.cells[0].textContent.toLowerCase();
+                    const companyName = row.cells[1].textContent.toLowerCase();
+                    const matches = securityCode.includes(query) || companyName.includes(query);
+                    row.hidden = !matches;
+                    if (matches) {
+                        visibleRows += 1;
+                    }
+                });
+
+                clearSearchButton.disabled = query.length === 0;
+                noMatchesMessage.hidden = query.length === 0 || visibleRows > 0;
+            }
+
+            searchInput.addEventListener("input", filterRows);
+            clearSearchButton.addEventListener("click", () => {
+                searchInput.value = "";
+                filterRows();
+                searchInput.focus();
+            });
+        }
+    </script>
+</body>
+</html>
